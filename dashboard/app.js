@@ -11,7 +11,7 @@
   var app = document.getElementById('board');
   var state = { q: '', category: 'all', watchlist: false, tab: 'pre-token', sort: 'implied', dir: -1, selected: null };
   var WATCHLIST = {};
-  DATA.rows.forEach(function (r) { WATCHLIST[r.slug] = true; });
+  DATA.rows.forEach(function (r) { if (r.watchlist) WATCHLIST[r.slug] = true; });
 
   var usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
   function fmtUsd(n) {
