@@ -105,10 +105,12 @@ export interface BoardRow {
   farm_steps: string[];
 }
 
-/** The dashboard's compact view of one row. */
+/** The dashboard's compact view of one row. `watchlist` marks the floor rows: the
+ * dashboard's watchlist-only filter keys off it, so it must travel with the row. */
 export interface RadarRow {
   rank: number;
   slug: string;
+  watchlist: boolean;
   name: string;
   category: string | null;
   chains: string[];
@@ -481,10 +483,11 @@ export function liveRows(snapshot: Snapshot): LiveRow[] {
 }
 
 /** A board row's compact form for data.js. */
-export function radarRow(row: BoardRow): RadarRow {
+export function radarRow(row: BoardRow, watchlist: ReadonlySet<string>): RadarRow {
   return {
     rank: row.rank,
     slug: row.slug,
+    watchlist: watchlist.has(row.slug),
     name: row.name,
     category: row.category,
     chains: row.chains,
@@ -504,7 +507,8 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
   const board = buildBoard(snapshot, model);
   const live = liveRows(snapshot);
   const { global, byCategory } = categoryMultiples(snapshot, model);
-  const early = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
+  const watchlist = new Set(snapshot.watchlist);
+  const early = board.filter((r) => !watchlist.has(r.slug)).length;
   const radar: RadarData = {
     as_of: snapshot.as_of,
     source: snapshot.source,
@@ -519,7 +523,7 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     early_size: early,
     live_size: live.length,
     live_total: snapshot.protocols.filter((p) => !isPreToken(p)).length,
-    rows: board.map(radarRow),
+    rows: board.map((r) => radarRow(r, watchlist)),
     live,
   };
   return { board, radar };
